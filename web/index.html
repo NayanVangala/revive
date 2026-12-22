@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revive — lost games, brought back from footage</title>
+<meta name="description" content="Revive turns surviving gameplay footage into a timestamped spec, a playable browser revival, and a fidelity score verified rule by rule.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%230a0a0d%27/%3E%3Cpolygon points=%2712,8 24,16 12,24%27 fill=%27%23edf700%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css"></head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="announce">Phase 3: upload video you own, mechanics modules, websocket rooms, accounts · YouTube is metadata only, never downloaded <span aria-hidden="true">→</span></div>
+<header class="topbar"><div class="wrap topbar-in">
+<div class="brand"><button class="logo" onclick="showView('catalog')" aria-label="Revive home">revive<span>.</span></button>
+<nav class="nav" aria-label="Primary">
+<button class="navlink" onclick="goSection('savedSection')">Saved</button>
+<button class="navlink" onclick="goSection('catalogSection')">Demo catalog</button>
+<button class="navlink" onclick="showView('revive')">Revive</button>
+<button class="navlink" onclick="goSection('platform')">Platform</button>
+<button class="navlink" onclick="goSection('verifySection')">Verify</button>
+</nav></div>
+<div class="actions"><span class="badge in-progress" id="modeBadge">phase 3</span>
+<span class="account-label" id="accountLabel">guest</span>
+<button class="textlink" id="authToggleBtn" aria-expanded="false" aria-controls="accountPanel">Account</button>
+<button class="textlink" onclick="goSection('catalogSection')">Browse games</button>
+<button class="btn primary" onclick="showView('revive')">Revive a game</button></div>
+</div>
+<div class="account-panel hidden" id="accountPanel"><div class="wrap account-in">
+  <div><p class="eyebrow light">/ Account</p><p class="account-copy" id="accountCopy">Guest revivals are saved to a guest account and claimed when you sign up.</p></div>
+  <div class="account-form">
+    <input id="authName" placeholder="Display name" aria-label="Display name" maxlength="50" autocomplete="name">
+    <input id="authEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="email">
+    <input id="authPassword" type="password" placeholder="Password (8+ chars)" aria-label="Password" autocomplete="current-password">
+    <button class="btn primary" id="signupBtn">Sign up</button>
+    <button class="btn ghost" id="loginBtn">Log in</button>
+    <button class="btn ghost hidden" id="logoutBtn">Log out</button>
+    <button class="btn ghost danger-ghost hidden" id="deleteAccountBtn">Delete account</button>
+  </div>
+  <p class="meta light-meta" id="authMsg" aria-live="polite"></p>
+  <div class="account-security" id="accountSecurity">
+    <p class="eyebrow light">/ Security</p>
+    <p class="meta light-meta hidden" id="verifyBanner">Email not verified yet. <button class="textlink" id="resendVerifyBtn" type="button">Send verification</button></p>
+    <div class="account-form">
+      <button class="btn ghost" id="forgotBtn" type="button">Forgot password</button>
+      <input id="resetToken" placeholder="Reset or verify token (from dev outbox)" aria-label="Reset or verify token" autocomplete="off">
+      <input id="resetPassword" type="password" placeholder="New password (8+ chars)" aria-label="New password" autocomplete="new-password">
+      <button class="btn ghost" id="resetBtn" type="button">Reset password</button>
+      <button class="btn ghost" id="verifyBtn2" type="button">Verify email with token</button>
+    </div>
+    <div class="account-form">
+      <button class="btn ghost" id="sessionsBtn" type="button">List my sessions</button>
+      <button class="btn ghost" id="revokeOthersBtn" type="button">Revoke other sessions</button>
+      <span class="meta light-meta" id="sessionsList" aria-live="polite">Sessions are listed only on request.</span>
+    </div>
+    <p class="meta light-meta">Password reset and email verification use a local dev outbox on this server (data/outbox) when REVIVE_DEV_OUTBOX=1. No real email is sent in local mode.</p>
+  </div>
+</div></div></header>
+<div class="toast-root" id="toastRoot" aria-live="polite" aria-atomic="false"></div>
+<main id="main" tabindex="-1">
+<section id="view-catalog">
+  <!-- HERO dark -->
+  <div class="hero"><div class="wrap hero-in">
+    <p class="eyebrow light reveal">Preservation platform · 2D arcade scope</p>
+    <h1 class="reveal"><span class="highlight">Lost games, brought back</span><br>from surviving footage.</h1>
+    <p class="lede reveal">Agents extract a timestamped spec, rebuild a playable browser revival, playtest every rule with deterministic bots, and publish a fidelity score per rule — with receipts.</p>
+    <div class="hero-cta reveal">
+      <button class="btn primary large" onclick="showView('revive')">Revive a game →</button>
+      <button class="btn ghost large" onclick="goSection('catalogSection')">Browse catalog</button>
+    </div>
+    <div class="hero-diagram reveal" aria-hidden="true">
+      <svg viewBox="0 0 1100 360" role="img" aria-label="Schematic of footage becoming a playable revival">
+        <defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.5" fill="#2c2c33"/></pattern></defs>
+        <rect x="0" y="0" width="1100" height="360" fill="url(#dots)" opacity=".55"/>
+        <g fill="none" stroke="#4a4a52" stroke-width="1.2">
+          <path d="M70 250 L300 150 L520 250 L300 345 Z" fill="#15151a"/>
+          <path d="M70 250 L70 285 L300 380 L300 345" fill="#101014"/><path d="M520 250 L520 285 L300 380 L300 345" fill="#1c1c22"/>
+          <path d="M330 165 L540 75 L740 165 L540 250 Z" fill="#15151a"/>
+          <path d="M330 165 L330 198 L540 283 L540 250" fill="#101014"/><path d="M740 165 L740 198 L540 283 L540 250" fill="#1c1c22"/>
+          <path d="M610 235 L820 145 L1030 235 L820 320 Z" fill="#15151a"/>
+          <path d="M610 235 L610 268 L820 353 L820 320" fill="#101014"/><path d="M1030 235 L1030 268 L820 353 L820 320" fill="#1c1c22"/>
+        </g>
+        <g fill="#edf700"><polygon points="205,238 300,196 395,238 300,280"/><polygon points="450,142 540,102 630,142 540,182"/><polygon points="728,222 820,182 912,222 820,262"/></g>
+        <g fill="none" stroke="#3a3a42"><path d="M120 262 L300 182 L475 262M165 282 L300 222 L435 282M375 178 L540 105 L705 178M655 248 L820 175 L985 248"/></g>
+        <g fill="#0a0a0d" font-family="monospace" font-size="12" text-anchor="middle"><text x="300" y="244">▶ 00:42</text><text x="540" y="148">RULES ✓</text><text x="820" y="228">PLAY</text></g>
+        <g stroke="#edf700" stroke-dasharray="5 6" fill="none"><path d="M390 190 L470 150"/><path d="M650 170 L730 205"/></g>
+        <g font-family="monospace" font-size="11" fill="#a6a6ad" letter-spacing="2">
+          <text x="78" y="140">01 / FOOTAGE</text><text x="338" y="62">02 / SPEC</text><text x="618" y="132">03 / PLAYABLE</text>
+        </g>
+        <g font-family="monospace" font-size="10"><rect x="392" y="168" width="86" height="20" rx="10" fill="#c026d3"/><text x="404" y="182" fill="#fff">00:42 rule</text>
+        <rect x="652" y="150" width="92" height="20" rx="10" fill="#c026d3"/><text x="664" y="164" fill="#fff">bot replay</text></g>
+        <g fill="none" stroke="#edf700"><path d="M52 232 v-18 h18M548 232 v-18 h-18M52 360 v18 h18M548 360 v18 h-18" transform="translate(0,-14)"/></g>
+      </svg>
+    </div>
+    <div class="stats" id="stats" aria-label="Catalog statistics"></div>
+    <div class="provenance" aria-label="Provenance and honesty notes">
+      <strong>Built honestly</strong><span>Saved revivals persist in SQLite</span><span>Uploaded video frames extracted locally</span><span>Mechanics modules, not fake generation</span><span>WebSocket rooms</span><span>Source + confidence on every rule</span><span>Deterministic bot verification</span>
+    </div>
+  </div></div>
+
+  <!-- LIGHT INTRO -->
+  <div class="band light"><div class="wrap intro-grid reveal">
+    <p class="eyebrow">/ The problem</p>
+    <p class="big-statement">When a game disappears, <span class="dim">the footage is often all that remains.</span> Revive turns that record into <span class="dim">rules, a rebuild, and a score</span> anyone can audit.</p>
+  </div></div>
+
+  <!-- STORY SPLIT -->
+  <div class="band light flush-top"><div class="wrap story-grid reveal">
+    <div class="schematic-panel" aria-hidden="true">
+      <span class="panel-label">FIG. 01 — WHAT SURVIVES</span>
+      <svg viewBox="0 0 420 420"><g fill="none" stroke="#b9b9ae"><path d="M40 300 L210 205 L380 300 L210 390 Z"/><path d="M40 300 L40 335 L210 420 L210 390"/><path d="M380 300 L380 335 L210 420 L210 390"/><path d="M90 235 L210 170 L330 235 L210 300 Z"/><path d="M140 165 L210 125 L280 165 L210 205 Z"/></g>
+      <polygon points="150,242 210,208 270,242 210,274" fill="#edf700"/>
+      <g font-family="monospace" font-size="11" fill="#6e6e73" letter-spacing="2"><text x="42" y="70">VIDEO</text><text x="42" y="95">TIMESTAMPS</text><text x="42" y="120">MEMORY</text></g>
+      <path d="M120 112 L190 210" stroke="#111114" stroke-dasharray="4 5"/></svg>
+    </div>
+    <div class="story-panel">
+      <p class="eyebrow">/ Preservation principle</p>
+      <blockquote>“A revival should show its work. Every rule cites a moment, every score can be replayed, and everything still missing is named.”</blockquote>
+      <p class="attrib">Revive demo principle — not a customer testimonial</p>
+      <button class="btn black" onclick="goSection('verifySection')">How verification works →</button>
+    </div>
+  </div></div>
+
+  <!-- SAVED REVIVALS (real, persisted) -->
+  <div class="band light" id="savedSection"><div class="wrap">
+    <p class="eyebrow reveal">/ Saved revivals</p>
+    <div class="head-row reveal"><h2>Your revivals,<br>saved for real.</h2>
+    <p>These are real saved revivals from the pipeline, persisted in SQLite on this server. Reopen one to play it again, or delete it. The fictional demo catalog is separate, below.</p></div>
+    <div class="grid" id="savedGrid"><p class="meta">Loading saved revivals…</p></div>
+    <div class="controls spaced-controls">
+      <label class="btn outline file-btn">Import revival JSON<input type="file" id="importFile" accept="application/json,.json" class="hidden" aria-label="Import revival JSON"></label>
+      <span class="meta" id="importMsg" aria-live="polite">Export any saved revival from its game page, then import the JSON here to restore a copy under your account.</span>
+    </div>
+    <p class="meta">New here? Use the synthetic fixture import on the Revive page to see the full video pipeline offline, no footage needed.</p>
+  </div></div>
+
+  <!-- SOLUTIONS / CATALOG PREVIEW + REAL CATALOG -->
+  <div class="band light" id="catalogSection"><div class="wrap">
+    <p class="eyebrow reveal">/ Catalog</p>
+    <div class="head-row reveal"><h2>Games worth<br>bringing back.</h2>
+    <p>Six fictional demo entries, clearly labeled, separate from your saved revivals above. Filter by status or genre, then open a game.</p></div>
+    <div class="filters" id="filters" aria-label="Catalog filters"></div>
+    <div class="grid" id="grid"></div>
+  </div></div>
+
+  <!-- PLATFORM QUADRANT -->
+  <div class="band light" id="platform"><div class="wrap">
+    <p class="eyebrow reveal">/ Platform</p>
+    <h2 class="wide-h reveal">From surviving footage to a game you can play again.</h2>
+    <div class="quadrant reveal" id="quadrant">
+      <button class="quad active" data-quad><span class="num">01</span><h3>Watch</h3><p>Start with what survived: a gameplay link, timestamps, and provenance. In demo mode nothing is downloaded.</p></button>
+      <button class="quad" data-quad><span class="num">02</span><h3>Spec</h3><p>Every rule gets a receipt. Controls, scoring, and win conditions cite the moment they came from.</p></button>
+      <div class="quad-center" aria-hidden="true">
+        <svg viewBox="0 0 300 300"><g fill="none" stroke="#8f8f85"><path d="M30 210 L150 140 L270 210 L150 275 Z" fill="#fff"/><path d="M45 165 L150 105 L255 165 L150 222 Z" fill="#f3f6c8"/><path d="M62 120 L150 70 L238 120 L150 168 Z" fill="#fff"/><path d="M82 78 L150 40 L218 78 L150 114 Z" fill="#15151a"/></g>
+        <rect x="128" y="150" width="46" height="26" fill="#edf700" transform="skewY(-16)"/>
+        <g font-family="monospace" font-size="10" fill="#6e6e73" letter-spacing="2"><text x="18" y="292">EXPLODED VIEW</text></g></svg>
+      </div>
+      <button class="quad" data-quad><span class="num">03</span><h3>Build</h3><p>A playable revival, not a mockup. Proven 2D templates parameterized by the spec, bots filling the match.</p></button>
+      <button class="quad" data-quad><span class="num">04</span><h3>Verify</h3><p>Fidelity is measured, not vibes. Deterministic bots replay each rule and code scores the result.</p></button>
+    </div>
+  </div></div>
+
+  <!-- DARK PRODUCT -->
+  <div class="band dark" id="verifySection"><div class="wrap">
+    <p class="eyebrow light reveal">/ Pipeline</p>
+    <div class="head-row dark-head reveal"><h2>Agents propose.<br><span class="hl">Code verifies.</span></h2>
+    <div><p>Ingest, spec, build, playtest, judge, and fix agents show their status live. A fix that breaks an earlier rule is a regression, not progress.</p>
+    <button class="textlink yellow" onclick="showView('revive')">Run the pipeline →</button></div></div>
+    <div class="schematic4 reveal" aria-label="Pipeline schematic">
+      <div><span class="step">01</span><h3>Ingest</h3><div class="mini-card">link parsed<br>timestamps kept<br>provenance stored</div></div>
+      <div><span class="step">02</span><h3>Spec</h3><div class="mini-card">00:42 collect 10 orbs<br>01:17 bots steal<br>02:03 three lives</div></div>
+      <div><span class="step">03</span><h3>Build + playtest</h3><div class="mini-card">2D arena template<br>WASD / arrows<br>seeded bot replay</div></div>
+      <div><span class="step">04</span><h3>Judge + fix</h3><div class="mini-card">fidelity per rule<br>regressions rejected<br>missing list named</div></div>
+    </div>
+    <div class="browser-frame reveal" aria-hidden="true"><div class="browser-bar"><i></i><i></i><i></i><span>revive / pipeline — demo replay</span></div>
+    <div class="browser-body"><span>INGEST ✓</span><span>SPEC ✓</span><span>BUILD ✓</span><span>PLAYTEST ✓</span><span>JUDGE ✓</span><span>FIX ✓</span></div></div>
+
+    <!-- FEATURE EXPLORER -->
+    <div class="explorer reveal">
+      <nav class="rail" aria-label="Feature explorer">
+        <button class="rail-item active" onclick="goSection('catalogSection')">Catalog</button>
+        <button class="rail-item" onclick="showView('revive')">Revive flow</button>
+        <button class="rail-item" onclick="goSection('catalogSection')">Side-by-side</button>
+        <button class="rail-item" onclick="goSection('principlesSection')">Remix + principles</button>
+      </nav>
+      <div class="explorer-body">
+        <article><h3>Open a game, play the revival.</h3><p>Original footage panel and playable revival share one page. Click a rule and the timestamp marker jumps to its receipt.</p>
+        <button class="btn primary" onclick="goSection('catalogSection')">Browse catalog →</button></article>
+        <article><h3>Watch every agent work.</h3><p>The agent dock shows status, current task, and elapsed time while the rule checklist fills in with pass, pending, or fail.</p>
+        <button class="btn ghost" onclick="showView('revive')">Revive a game →</button></article>
+        <article><h3>Remix after fidelity.</h3><p>Change speed, gravity, enemy count, or mode. The original fidelity score stays visible and is never claimed for the remix.</p></article>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- PRINCIPLES LIGHT -->
+  <div class="band light" id="principlesSection"><div class="wrap">
+    <div class="head-row reveal"><div><p class="eyebrow">/ Principles</p><h2>Built honestly,<br>by construction.</h2></div>
+    <p>Demo data is fictional, the pipeline replay is cached, and live extraction is labeled. No fake logos, users, or testimonials.</p></div>
+    <div class="principles-grid reveal">
+      <div class="principles-list">
+        <div class="principle"><span aria-hidden="true">◎</span><div><h3>Provenance first</h3><p>Source links, timestamp receipts, and a missing list travel with every revival.</p></div></div>
+        <div class="principle"><span aria-hidden="true">▦</span><div><h3>Code has the final say</h3><p>Agents propose. Deterministic scoring and bot replays decide if fidelity went up.</p></div></div>
+        <div class="principle"><span aria-hidden="true">◐</span><div><h3>Demo stays honest</h3><p>Nothing is presented as more certain, or more real, than it is.</p></div></div>
+        <div class="principle"><span aria-hidden="true">↻</span><div><h3>Remix is labeled</h3><p>Changed rules are play, not preservation, and the UI says so.</p></div></div>
+      </div>
+      <div class="principles-panel" aria-hidden="true">
+        <div class="badges"><span>FIDELITY</span><span>PROVENANCE</span><span>VERIFIER</span></div>
+        <svg viewBox="0 0 420 300"><g fill="none" stroke="#b9b9ae"><path d="M40 215 L210 120 L380 215 L210 300 Z"/><path d="M85 160 L210 92 L335 160 L210 225 Z"/><path d="M130 108 L210 64 L290 108 L210 150 Z"/></g>
+        <rect x="180" y="168" width="62" height="34" fill="#edf700" transform="skewY(-16)"/></svg>
+      </div>
+    </div>
+    <div class="cta-band reveal">
+      <p class="eyebrow light">/ Start a revival</p>
+      <h2>Have footage of a game that no longer exists?</h2>
+      <p>Run the pipeline and watch the agents spec, build, playtest, and verify it, rule by rule.</p>
+      <button class="btn primary large" onclick="showView('revive')">Revive a game →</button>
+    </div>
+  </div></div>
+</section>
+
+<section id="view-revive" class="hidden"><div class="band light app-band"><div class="wrap">
+  <p class="eyebrow">/ Revive flow</p><h2 class="app-h">Revive a game</h2>
+  <p class="lede dark-lede">Paste a gameplay link, add a description, transcript, or frames you own, and run the real pipeline. The revival is saved and playable immediately.</p>
+  <div class="panel">
+    <div class="revivebox">
+      <input id="ytUrl" placeholder="Paste a YouTube gameplay link (metadata only, no video is downloaded)" aria-label="YouTube gameplay link">
+      <button class="btn black" id="runRevive">Run pipeline</button>
+    </div>
+    <input id="reviveTitle" class="full-input" placeholder="Optional title override" aria-label="Title override">
+    <textarea id="desc" rows="3" aria-label="Game description" placeholder="Describe the game. Example: platformer, jump between platforms, collect 10 coins, avoid enemies, 3 lives, score to win"></textarea>
+    <textarea id="transcript" rows="4" aria-label="Transcript with timestamps" placeholder="Optional transcript with timestamps, one per line. Example: [00:42] player collects a coin and score goes up"></textarea>
+    <div class="controls">
+      <label>Video you own (mp4/webm/mov, max 50 MB)
+        <input type="file" id="videoUpload" accept="video/mp4,video/webm,video/quicktime" aria-label="Upload video you own"></label>
+      <button class="btn outline" id="fixtureBtn" type="button">Import synthetic fixture</button>
+      <span class="meta" id="videoMsg" aria-live="polite">Frames are extracted locally with ffmpeg. YouTube video is never downloaded.</span>
+    </div>
+    <div class="controls">
+      <label>Frames you own (png/jpg/webp/gif, max 2 MB each, up to 6)
+        <input type="file" id="frameUpload" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-label="Upload frames you own"></label>
+      <span class="meta" id="uploadMsg" aria-live="polite">Frames are stored locally. Vision spec runs only if a server key is present.</span>
+    </div>
+    <p class="meta" id="reviveMsg" aria-live="polite">Real pipeline: oEmbed metadata, spec with source and confidence, template build, bot verification, saved to SQLite.</p>
+    <div class="controls"><button class="btn primary hidden" id="openRevivalBtn">Open saved revival →</button></div>
+  </div>
+  <div class="pipeline" id="pipeline" aria-label="Pipeline stages"></div>
+  <div class="panel" id="reviveArtifactsPanel"><h3>Frames, palette, mechanics</h3>
+    <div class="frame-strip" id="reviveFrameStrip"><p class="meta">Upload a video or import the synthetic fixture to see extracted frames.</p></div>
+    <div class="swatches" id="reviveSwatches" aria-label="Extracted palette"></div>
+    <div class="module-chips" id="reviveModules" aria-label="Mechanics modules"></div>
+  </div>
+  <div class="split">
+    <div class="panel"><h3>Spec rules · timestamp receipts</h3><div class="fidelity" id="liveFidelity" role="status"></div><ul class="rules" id="specRules"></ul></div>
+    <div class="panel"><h3>Agent dock</h3><div class="dock" id="dock"></div><h3 class="spaced-h">Pipeline log</h3><div class="log" id="pipeLog" role="log" aria-live="polite"></div></div>
+  </div>
+</div></div></section>
+
+<section id="view-game" class="hidden"><div class="band light app-band"><div class="wrap">
+  <div class="back-row"><button class="btn outline" onclick="showView('catalog')">← Catalog</button>
+  <span class="badge revived" id="templateBadge">template</span> <span class="badge" id="sourceBadge">source</span>
+  <button class="btn outline" id="verifyBtn">Re-verify with bots</button>
+  <button class="btn outline hidden" id="exportBtn">Export JSON</button>
+  <span id="deleteWrap"></span></div>
+  <p class="eyebrow">/ Side by side</p>
+  <h2 class="app-h" id="gameTitle"></h2><p class="meta" id="gameMeta"></p><p class="lede dark-lede" id="gameBlurb"></p>
+  <div class="split">
+    <div class="panel"><h3>Original footage</h3>
+      <div class="footage"><img id="thumbImg" class="thumb-img hidden" alt="YouTube thumbnail from oEmbed"><div><div class="play-glyph" aria-hidden="true">▶</div><p id="footageLabel">No video is downloaded. Thumbnail and title come from public oEmbed metadata when available.</p>
+      <p class="meta light-meta" id="markerLabel" aria-live="polite">Click a rule to jump the timestamp marker.</p></div>
+      <div class="marker"><i id="markerDot" style="left:0%"></i></div></div>
+      <p>Provenance: <a id="provLink" href="#" target="_blank" rel="noreferrer">source link</a></p>
+      <h3>Extracted frames</h3><div class="frame-strip" id="gameFrameStrip"><p class="meta">No uploaded video frames for this revival.</p></div>
+      <div class="swatches" id="gameSwatches" aria-label="Extracted palette"></div>
+      <h3>Mechanics modules</h3><div class="module-chips" id="gameModules"></div>
+      <h3>What is still missing</h3><ul id="missing"></ul>
+    </div>
+    <div class="panel"><h3>Playable revival</h3>
+      <canvas id="game" width="720" height="440" tabindex="0" aria-label="Playable revival game" aria-describedby="controlsText gameMsg"></canvas>
+      <p id="controlsText">Controls: <span class="kbd">W A S D</span> / <span class="kbd">← ↑ ↓ →</span></p>
+      <div class="controls"><button class="btn black" id="startBtn">Start</button><button class="btn outline" id="restartBtn">Restart</button><span class="meta" id="gameMsg" aria-live="polite">Press Start, then click the game.</span></div>
+      <h3>Remix one rule</h3>
+      <div class="controls">
+        <label>Speed <input type="range" id="rmSpeed" min="0.5" max="2" step="0.1" value="1"></label>
+        <label>Gravity <input type="range" id="rmGravity" min="0" max="1" step="0.1" value="0.3"></label>
+        <label>Enemies <input type="range" id="rmEnemies" min="0" max="8" step="1" value="3"></label>
+        <label>Mode <select id="rmMode"><option value="versus">versus</option><option value="coop">co-op</option></select></label>
+        <button class="btn outline" id="remixBtn">Apply remix</button>
+      </div>
+      <p class="meta">Original fidelity stays visible below — a remix is not claimed as faithful. Remix params persist for saved revivals.</p>
+      <h3>Room (websocket multiplayer) <span class="badge" id="transportBadge">transport: idle</span></h3>
+      <p class="meta">Realtime websocket rooms with polling fallback. Bots fill to 4. Share the room code.</p>
+      <div class="controls">
+        <input id="playerName" placeholder="Your display name" aria-label="Display name" maxlength="24">
+        <button class="btn black" id="createRoomBtn">Create room</button>
+        <input id="roomCode" placeholder="ROOM CODE" aria-label="Room code" maxlength="6" style="text-transform:uppercase">
+        <button class="btn outline" id="joinRoomBtn">Join room</button>
+        <button class="btn outline hidden" id="startRoomBtn">Start room</button>
+      </div>
+      <div class="log" id="roomLog" aria-live="polite">No room yet.</div>
+      <h3>Matchmaking queue</h3>
+      <p class="meta">Join the queue and the server pairs you with another player on the same template and mode, or starts a bot-filled room after a short wait. Anti-cheat is on: teleports and score spoofs are flagged and logged server-side.</p>
+      <div class="controls">
+        <select id="queueTemplate" aria-label="Queue template"><option value="arena">arena</option><option value="platformer">platformer</option><option value="racer">racer</option><option value="snake">snake</option></select>
+        <select id="queueMode" aria-label="Queue mode"><option value="versus">versus</option><option value="coop">co-op</option></select>
+        <button class="btn black" id="queueJoinBtn">Join queue</button>
+        <button class="btn outline hidden" id="queueCancelBtn">Cancel queue</button>
+      </div>
+      <div class="log" id="queueLog" aria-live="polite">Not in queue. Join to get matched.</div>
+    </div>
+  </div>
+  <div class="split spaced">
+    <div class="panel"><h3>Fidelity breakdown</h3><div class="fidelity" id="gameFidelity"></div><ul class="rules" id="gameRules"></ul></div>
+    <div class="panel"><h3>Bot replay log</h3><div class="log" id="replayLog"></div>
+    <button class="btn outline spaced-btn" id="replayBtn">Replay demo agent run</button></div>
+  </div>
+</div></div></section>
+</main>
+<footer><div class="wrap">
+  <div class="footer-grid">
+    <div><div class="logo light-logo">revive<span>.</span></div>
+    <p class="footer-statement">Lost games, brought back from footage, verified rule by rule.</p></div>
+    <nav aria-label="Footer"><h4>Platform</h4>
+      <button onclick="goSection('catalogSection')">Catalog</button>
+      <button onclick="showView('revive')">Revive flow</button>
+      <button onclick="goSection('platform')">Watch / Spec / Build / Verify</button></nav>
+    <nav aria-label="Principles"><h4>Principles</h4>
+      <button onclick="goSection('verifySection')">Code verifies</button>
+      <button onclick="goSection('principlesSection')">Provenance first</button>
+      <button onclick="goSection('principlesSection')">Demo stays honest</button></nav>
+    <div><h4>Demo limits</h4><p>Catalog entries are fictional examples. No copyrighted art, music, or video. Demo pipeline replays cached events; live spec extraction requires a server key and never exposes it to the browser.</p></div>
+  </div>
+  <div class="footer-bar"><span>© Revive demo</span><span>AI proposes, code verifies.</span><span>Demo / cached unless labeled live</span></div>
+</div></footer>
+<script src="/pipeline.js"></script>
+<script src="/game.js"></script>
+<script src="/mechanics-engine.js"></script>
+<script>
+let games=[], saved=[], current=null, gameHandle=null, cancelReplay=null, activeFilter='all';
+let lastRevivalId=null, room=null, roomPlayerId=null, roomPlayerSecret=null, roomTimer=null, roomSocket=null, currentUser=null, uploadedVideo=null, uploadedVideoSig='';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const statusClass=s=>({pass:'done',fail:'failed',pending:'working',skipped:'done',working:'working',done:'done',failed:'failed'}[s||'']||'');
+
+function swatchesHtml(colors){return (colors||[]).filter(c=>/^#[0-9a-fA-F]{6}$/.test(c)).map(c=>`<span class="swatch" title="${esc(c)}"><i style="background:${esc(c)}"></i>${esc(c)}</span>`).join('')||'<span class="meta">No extracted palette.</span>'}
+function modulesHtml(chips,config){
+  let list=chips&&chips.length?chips:((config&&config.modules)||[]).map(m=>({id:m.id,label:m.label||m.id,status:'ready'}));
+  let unsupported=list.some(c=>c.status==='unsupported')?[]:((config&&config.unsupported)||[]);
+  return list.map(c=>`<span class="module-chip ${esc(c.status||'ready')}" title="${esc(c.detail||'')}">${esc(c.label||c.id)} · ${esc(c.status||'ready')}</span>`).join('')
+    +unsupported.map(u=>`<span class="module-chip unsupported">${esc(u)} · unsupported</span>`).join('')
+    ||'<span class="meta">No mechanics composed yet.</span>';
+}
+function frameStripHtml(video){
+  const frames=(video&&video.frames)||[];
+  if(!frames.length)return '<p class="meta">No extracted video frames.</p>';
+  return frames.filter(f=>/^\/uploads\//.test(f.url||'')).map(f=>`<button type="button" class="frame-thumb" data-seconds="${Number(f.seconds)||0}" data-ts="${esc(f.timestamp||'')}" aria-label="Frame at ${esc(f.timestamp||'')}"><img src="${esc(f.url)}" alt=""><span>${esc(f.timestamp||'')}</span></button>`).join('');
+}
+function renderArtifacts(prefix,revivalOrResult){
+  const spec=(revivalOrResult&&revivalOrResult.spec)||{};
+  const video=revivalOrResult.video||spec.video||null;
+  const analysis=revivalOrResult.frame_analysis||spec.frame_analysis||(video&&video.analysis)||null;
+  const mechanics=revivalOrResult.mechanics||spec.mechanics||((revivalOrResult.params||{}).mechanics)||null;
+  const chips=revivalOrResult.module_chips||spec.module_chips||null;
+  const strip=$(prefix+'FrameStrip'),sw=$(prefix+'Swatches'),mods=$(prefix+'Modules');
+  if(strip)strip.innerHTML=frameStripHtml(video);
+  if(sw)sw.innerHTML=swatchesHtml(analysis&&analysis.palette);
+  if(mods)mods.innerHTML=modulesHtml(chips,mechanics);
+}
+function renderAccount(){
+  const u=currentUser;
+  (function(){const vb=$('verifyBanner'); if(vb){ if(currentUser && !currentUser.is_guest && currentUser.email_verified===false) vb.classList.remove('hidden'); else vb.classList.add('hidden'); }})();
+  $('accountLabel').textContent=u?(u.is_guest?'guest · '+u.display_name:u.display_name):'not signed in';
+  $('accountCopy').textContent=u?(u.is_guest?'Guest account. Sign up to claim these revivals under your email.':'Signed in as '+u.email+'. Saved revivals are isolated to your account.'):'Create a guest account or sign up. Guest revivals are claimed on signup.';
+  const del=$('deleteAccountBtn');del.dataset.confirm='';del.textContent='Delete account';
+  $('authPassword').value='';
+  $('logoutBtn').classList.toggle('hidden',!u);
+  $('deleteAccountBtn').classList.toggle('hidden',!u||!!u.is_guest);
+  if(u&&u.display_name&&!$('playerName').value)$('playerName').value=u.display_name;
+}
+async function loadAuth(){
+  try{const d=await (await fetch('/api/auth/me?guest=1')).json();currentUser=d.user||null}catch(e){currentUser=null}
+  renderAccount();
+}
+function toast(msg,kind){
+  const root=$('toastRoot'); if(!root) return;
+  const el=document.createElement('div'); el.className='toast '+(kind||'info'); if(kind==='error')el.setAttribute('role','alert'); el.textContent=msg; root.appendChild(el);
+  setTimeout(()=>{el.classList.add('toast-out'); setTimeout(()=>el.remove(),300)},kind==='error'?9000:4200);
+}
+async function authPost(path,body){
+  const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const d=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(d.error||'Auth failed');
+  currentUser=d.user||null;renderAccount();await load();return d;
+}
+function goSection(id){showView('catalog');requestAnimationFrame(()=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})})}
+function showView(v){if(v!=='game'){if(gameHandle&&gameHandle.destroy){gameHandle.destroy();gameHandle=null}stopRoomPoll();closeRoomSocket()}['catalog','revive','game'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));window.scrollTo(0,0);const m=$('main');if(m)m.focus({preventScroll:true})}
+function ring(f){f=Number(f)||0;return `<div class="ring" style="background:conic-gradient(var(--accent) ${f*3.6}deg,#e2e2dc 0)"><span>${Math.round(f)}</span></div>`}
+async function load(){
+  if(!currentUser)await loadAuth();
+  const h=await (await fetch('/api/health')).json();
+  $('modeBadge').textContent=h.live_key_present?'phase 2 · vision key present':'phase 2 · deterministic spec';
+  const d=await (await fetch('/api/catalog')).json(); games=d.games; saved=d.saved||[];
+  $('stats').innerHTML=[['Saved revivals',saved.length],['Demo catalog games',d.stats.total],['Demo avg fidelity',d.stats.avg_fidelity+'%'],['Mechanics modules','15 composable']]
+    .map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  renderSaved(); renderCatalog(); renderPipeline([]); renderDock({});
+  const deep=new URLSearchParams(location.search).get('revival');
+  if(new URLSearchParams(location.search).get('panel')==='account'){const ap=$('accountPanel'); if(ap){ap.classList.remove('hidden'); $('authToggleBtn').setAttribute('aria-expanded','true'); ap.scrollIntoView()}}
+  if(deep)openRevival(deep);
+}
+function cardHtml(g,isSaved){
+  const thumb=/^https:\/\//.test(g.thumbnail_url||'')?`<img class="card-thumb" src="${esc(g.thumbnail_url)}" alt="">`:`<svg class="thumb-art" viewBox="0 0 400 180" aria-hidden="true"><g fill="none" stroke="rgba(17,17,20,.28)"><path d="M60 125 L200 55 L340 125 L200 170 Z"/><path d="M100 105 L200 58 L300 105 L200 145 Z"/></g><polygon points="165,108 200,90 235,108 200,124" fill="#edf700"/></svg>`;
+  return `<button class="card" data-open-kind="${isSaved?'revival':'game'}" data-open-id="${esc(g.id)}">
+    <div class="thumb" style="background:linear-gradient(135deg,hsl(${Number(g.hue)||80} 45% 88%),#f3f6c8)">${thumb}<span class="tape">${esc(isSaved?(g.template||'saved'):(g.platform+' · '+g.year))}</span><span class="thumb-mark" aria-hidden="true">+</span></div>
+    <div class="cardbody"><span class="badge ${esc(g.status)}">${esc(isSaved?'saved':g.status)}</span> <span class="meta">/ ${esc(g.template||g.genre||'')}</span>
+    <h3>${esc(g.title)}</h3><p>${esc(g.blurb||g.description||'')}</p>
+    <div class="fidelity">${ring(g.fidelity)}<span>${esc(g.fidelity)}% fidelity<br>${esc(g.rules_passed)}/${esc(g.rules_total)} rules passed</span><span class="card-arrow" aria-hidden="true">→</span></div></div></button>`;
+}
+function renderSaved(){
+  $('savedGrid').innerHTML=saved.length?saved.map(g=>cardHtml(g,true)).join('')
+    :'<p class="meta">No saved revivals yet. Run the pipeline and your first revival will persist here.</p>';
+}
+function renderCatalog(){
+  const filters=['all','revived','platformer','arena','racer','puzzle'];
+  $('filters').innerHTML=filters.map(f=>`<button class="chip ${f===activeFilter?'active':''}" data-f="${f}" aria-pressed="${f===activeFilter}">${f}</button>`).join('');
+  document.querySelectorAll('#filters .chip').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.f;renderCatalog()});
+  const shown=games.filter(g=>activeFilter==='all'||g.status===activeFilter||g.genre===activeFilter);
+  $('grid').innerHTML=shown.map(g=>cardHtml(g,false)).join('')||'<p>No games match that filter.</p>';
+}
+function renderPipeline(events){
+  const stages=['ingest','frames','spec','mechanics','build','playtest','judge','fix'];
+  const state={}; events.forEach(e=>state[e.stage]=e.status);
+  $('pipeline').innerHTML=stages.map(s=>`<div class="stage ${statusClass(state[s])}">${s}<br>${esc(state[s]||'pending')}</div>`).join('');
+}
+function renderDock(byAgent){
+  const agents=['Ingest Agent','Frame Agent','Spec Agent','Mechanics Agent','Build Agent','Playtest Agent','Judge Agent','Fix Agent'];
+  $('dock').innerHTML=agents.map(a=>{const e=byAgent[a]||{};return `<div class="agent"><b><span class="dot ${statusClass(e.status)}"></span>${a}</b>${esc(e.message||'idle')}<br><span class="agent-time">${e.elapsed_ms!=null?esc(window.RevivePipeline?RevivePipeline.formatElapsed(e.elapsed_ms):e.elapsed_ms+' ms'):''}</span></div>`}).join('');
+}
+function rulesHtml(rules,clickable){
+  return (rules||[]).map(r=>{
+    const meta=[r.category,r.source,r.confidence].filter(Boolean).join(' · ');
+    const inner=`<span class="ts">${esc(r.timestamp||'--:--')}</span><span class="${esc(r.status)}">${esc(r.status)}</span><span>${esc(r.text)}${meta?`<br><span class="meta">${esc(meta)}</span>`:''}${r.reason?`<br><span class="meta">${esc(r.reason)}</span>`:''}</span>`;
+    return clickable?`<li><button type="button" class="rule-jump" data-seconds="${Number(r.seconds)||0}" data-ts="${esc(r.timestamp||'')}" aria-label="Jump timestamp marker to ${esc(r.timestamp||'')}">${inner}</button></li>`:`<li>${inner}</li>`;
+  }).join('')||'<li>No rules yet.</li>';
+}
+function jumpMarker(seconds,ts){
+  const pct=Math.min(100,seconds/3); $('markerDot').style.left=pct+'%';
+  $('markerLabel').textContent='Timestamp marker: '+ts+' ('+seconds+'s). No video is downloaded; marker cites the spec receipt.';
+}
+function templateOf(g){return (g&&((g.params&&g.params.template)||g.template))||'arena'}
+function showGame(g,replayLog){
+  if(!current||current.id!==g.id){room=null;roomPlayerId=null;roomPlayerSecret=null;stopRoomPoll();closeRoomSocket();const rl=$('roomLog');if(rl)rl.textContent='No room yet.'}
+  current=g; showView('game');
+  const eb2=$('exportBtn'); if(eb2){ if(g.is_demo===false){eb2.classList.remove('hidden'); eb2.onclick=()=>{window.location='/api/revivals/'+encodeURIComponent(g.id)+'/export'}} else {eb2.classList.add('hidden'); eb2.onclick=null} }
+  $('gameTitle').textContent=g.title;
+  $('gameMeta').textContent=[g.is_demo===false?'saved revival':'demo catalog',g.template||g.genre,g.author,g.video_id].filter(Boolean).join(' · ');
+  $('gameBlurb').textContent=g.blurb||g.description||'';
+  $('templateBadge').textContent='template: '+templateOf(g)+' · mechanics engine';
+  renderArtifacts('game',g);
+  $('sourceBadge').textContent=(((g.spec||{}).synthetic)?'synthetic fixture · ':'')+'source: '+(g.source||(g.is_demo===false?'saved':'demo'));
+  const spec=g.spec||{};
+  $('controlsText').textContent=spec.controls||'Controls: W A S D / arrow keys. Collect the target to win.';
+  const thumb=$('thumbImg');
+  if(/^https:\/\//.test(g.thumbnail_url||'')){thumb.src=g.thumbnail_url;thumb.classList.remove('hidden')}else{thumb.removeAttribute('src');thumb.classList.add('hidden')}
+  $('footageLabel').textContent=/^https:\/\//.test(g.thumbnail_url||'')?'Thumbnail and metadata from public YouTube oEmbed. No video downloaded.':'No video is downloaded. Add a YouTube link for oEmbed metadata and thumbnail.';
+  const prov=g.provenance_url||g.youtube_url||'';
+  $('provLink').href=/^https?:\/\//.test(prov)?prov:'#'; $('provLink').textContent=prov||'none';
+  const missing=g.missing||spec.missing||[];
+  $('missing').innerHTML=missing.map(m=>`<li>${esc(m)}</li>`).join('')||'<li>Nothing listed.</li>';
+  $('gameFidelity').innerHTML=ring(g.fidelity)+`<span>${esc(g.fidelity)}% fidelity · ${esc(g.rules_passed)}/${esc(g.rules_total)} rules passed</span>`;
+  $('gameRules').innerHTML=rulesHtml(g.rules,true);
+  $('replayLog').textContent=(replayLog||[]).map(x=>`tick ${x.tick} ${x.rule_id}: ${x.result} — ${x.detail}`).join('\n')||'No bot replay yet. Re-verify with bots.';
+  const p=g.params||{};
+  if(p.speed!=null)$('rmSpeed').value=p.speed;
+  if(p.gravity!=null)$('rmGravity').value=p.gravity;
+  if(p.enemy_count!=null)$('rmEnemies').value=p.enemy_count;
+  if(p.mode)$('rmMode').value=p.mode;
+  $('verifyBtn').classList.toggle('hidden',g.is_demo!==false);
+  renderDelete();
+  mountGame();
+}
+function renderDelete(){
+  const wrap=$('deleteWrap');
+  if(!current||current.is_demo!==false){wrap.innerHTML='';return}
+  wrap.innerHTML='<button class="btn outline danger" id="deleteBtn">Delete saved revival</button>';
+  $('deleteBtn').onclick=()=>{
+    wrap.innerHTML='<span class="meta">Delete this saved revival?</span> <button class="btn black" id="confirmDelete">Yes, delete</button> <button class="btn outline" id="cancelDelete">Cancel</button>';
+    $('cancelDelete').onclick=renderDelete;
+    $('confirmDelete').onclick=async()=>{
+      const res=await fetch('/api/revivals/'+encodeURIComponent(current.id),{method:'DELETE'});
+      if(res.ok){await load();showView('catalog');goSection('savedSection')}
+      else{$('gameMsg').textContent='Delete failed.'}
+    };
+  };
+}
+async function openGame(id){
+  const res=await fetch('/api/games/'+encodeURIComponent(id)); const d=await res.json();
+  if(!res.ok||!d.game){$('reviveMsg').textContent='Could not open that demo game.';return}
+  const ev=await (await fetch('/api/demo-events?game='+encodeURIComponent(id))).json();
+  showGame({...d.game,is_demo:true,template:d.game.genre==='racer'?'racer':d.game.genre==='platformer'?'platformer':'arena',params:{template:d.game.genre==='racer'?'racer':d.game.genre==='platformer'?'platformer':'arena'}},ev.replay_log);
+}
+async function openRevival(id){
+  const res=await fetch('/api/revivals/'+encodeURIComponent(id)); const d=await res.json();
+  if(!res.ok){$('reviveMsg').textContent=d.error||'Could not open that saved revival.';showView('catalog');return}
+  const runs=d.runs||[];
+  showGame(d.revival,runs.length?runs[0].log:[]);
+}
+function params(){
+  const base=(current&&current.params)||{};
+  return {...base,template:templateOf(current),speed:+$('rmSpeed').value,gravity:+$('rmGravity').value,
+    enemyCount:+$('rmEnemies').value,enemy_count:+$('rmEnemies').value,mode:$('rmMode').value};
+}
+function mechanicsConfig(){
+  const p=params(); const base=(current&&current.params&&current.params.mechanics)||{};
+  const palette=p.palette_colors||base.palette||p.palette;
+  const moduleList=(base.modules||[]).map(m=>typeof m==='string'?m:m&&m.id).filter(Boolean);
+  const moduleParams={};(base.modules||[]).forEach(m=>{if(m&&typeof m==='object'&&m.id)moduleParams[m.id]=m.params||{}});
+  return {...base,template:p.template,params:p,palette,moduleParams,
+    modules:moduleList.length?moduleList:undefined,
+    title:current?current.title:'Revival'};
+}
+let lastRoomPush=0;
+function mountGame(){
+  if(gameHandle&&gameHandle.destroy)gameHandle.destroy();
+  const config=mechanicsConfig();
+  if(window.ReviveMechanics&&config.modules&&config.modules.length){
+    gameHandle=window.ReviveMechanics.createGame($('game'),config,{
+      onState:(st)=>{if(st.outcome)$('gameMsg').textContent='Outcome: '+st.outcome+' · score '+st.score;
+        const now=Date.now(); if(room&&roomPlayerId&&now-lastRoomPush>400){lastRoomPush=now;pushRoomState(st.score,st.player)}},
+      onOutcome:(outcome,st)=>{$('gameMsg').textContent='Outcome: '+outcome+' · score '+(st?st.score:0);if(room&&roomPlayerId)pushRoomState(st?st.score:0,st?st.player:null)}
+    });
+    gameHandle.isMechanics=true;
+  }else{
+    gameHandle=window.ReviveGame.mount($('game'),params(),e=>{
+      $('gameMsg').textContent=e.message||(`${e.type} score ${e.score} lives ${e.lives}`);
+      if(room&&roomPlayerId&&(e.type==='collect'||e.type==='win'))pushRoomState(e.score);
+    });
+  }
+}
+$('startBtn').onclick=()=>{mountGame();gameHandle.start();$('game').focus()};
+$('restartBtn').onclick=()=>{if(gameHandle)gameHandle.restart();$('game').focus()};
+$('remixBtn').onclick=async()=>{
+  const body={...params(),revival_id:current&&current.is_demo===false?current.id:undefined};
+  const res=await fetch('/api/remix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await res.json().catch(()=>({}));
+  if(!res.ok||!r.params){$('gameMsg').textContent='Remix failed: '+(r.error||res.status);return}
+  if(current)current.params={...(current.params||{}),...r.params};
+  if(gameHandle&&gameHandle.isMechanics&&gameHandle.setConfig)gameHandle.setConfig(mechanicsConfig());
+  else if(gameHandle&&gameHandle.setParams)gameHandle.setParams({...r.params,template:templateOf(current)});
+  $('gameMsg').textContent='Remix applied and '+(body.revival_id?'saved':'applied')+': '+JSON.stringify(r.params)+' · original fidelity '+current.fidelity+'% unchanged.';
+};
+$('verifyBtn').onclick=async()=>{
+  if(!current||current.is_demo!==false)return;
+  $('gameMsg').textContent='Re-verifying with deterministic bots…';
+  const res=await fetch('/api/revivals/'+encodeURIComponent(current.id)+'/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await res.json();
+  if(res.ok){showGame(d.revival,d.replay_log);$('gameMsg').textContent='Verified. Fidelity '+d.fidelity+'%'+(d.run&&d.run.regression?' · regression vs previous run':' · no regression')+'.';load()}
+  else $('gameMsg').textContent=d.error||'Verify failed.';
+};
+function playEvents(events,rules,finalNote){
+  if(cancelReplay)cancelReplay();
+  const seen=[],byAgent={}; $('pipeLog').textContent='';
+  $('specRules').innerHTML=rulesHtml(rules,false);
+  cancelReplay=window.RevivePipeline.replay(events,{
+    onEvent:(e)=>{seen.push(e);byAgent[e.agent]=e;renderPipeline(seen);renderDock(byAgent);
+      $('pipeLog').textContent+=`[${e.stage}] ${e.agent}: ${e.message}\n`; $('pipeLog').scrollTop=99999;
+      if(e.fidelity!=null)$('liveFidelity').innerHTML=ring(e.fidelity)+`<span>${esc(e.fidelity)}% fidelity</span>`;},
+    onDone:()=>{$('pipeLog').textContent+=(finalNote||'Pipeline complete.')+'\n';}
+  });
+}
+function fileToFrame(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve({filename:file.name,data_base64:String(reader.result).split(',')[1]||''});
+    reader.onerror=reject; reader.readAsDataURL(file);
+  });
+}
+
+$('authToggleBtn').onclick=()=>{const p=$('accountPanel');p.classList.toggle('hidden');$('authToggleBtn').setAttribute('aria-expanded',String(!p.classList.contains('hidden')))};
+$('signupBtn').onclick=async()=>{try{const d=await authPost('/api/auth/signup',{email:$('authEmail').value.trim(),password:$('authPassword').value,display_name:$('authName').value.trim()||undefined});$('authMsg').textContent='Signed up. Guest revivals claimed: '+!!d.claimed_guest_revivals}catch(e){$('authMsg').textContent=e.message}};
+$('loginBtn').onclick=async()=>{try{const d=await authPost('/api/auth/login',{email:$('authEmail').value.trim(),password:$('authPassword').value});$('authMsg').textContent='Logged in. Guest revivals claimed: '+(d.claimed_guest_revivals||0)}catch(e){$('authMsg').textContent=e.message}};
+$('logoutBtn').onclick=async()=>{try{await authPost('/api/auth/logout',{});currentUser=null;await loadAuth();await load();$('authMsg').textContent='Logged out. New guest session started.'}catch(e){$('authMsg').textContent=e.message}};
+$('deleteAccountBtn').onclick=async()=>{
+  if($('deleteAccountBtn').dataset.confirm!=='1'){$('deleteAccountBtn').dataset.confirm='1';$('deleteAccountBtn').textContent='Confirm delete account + revivals';return}
+  const res=await fetch('/api/auth/account',{method:'DELETE'});const d=await res.json().catch(()=>({}));
+  if(res.ok){currentUser=null;$('deleteAccountBtn').dataset.confirm='';$('deleteAccountBtn').textContent='Delete account';await loadAuth();await load();$('authMsg').textContent='Account and owned revivals deleted.'}
+  else $('authMsg').textContent=d.error||'Delete failed';
+};
+$('fixtureBtn').onclick=async()=>{
+  if($('fixtureBtn').disabled)return;$('fixtureBtn').disabled=true;
+  try{await fixtureImportInner()}finally{$('fixtureBtn').disabled=false}
+};
+async function fixtureImportInner(){
+  $('videoUpload').value='';uploadedVideo=null;
+  $('videoMsg').textContent='Importing synthetic fixture, extracting frames…';
+  const res=await fetch('/api/fixture/import',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await res.json().catch(()=>({}));
+  if(!res.ok){$('videoMsg').textContent=d.error||'Fixture import failed';return}
+  lastRevivalId=d.revival.id;
+  $('reviveMsg').textContent='Synthetic fixture imported (fictional, generated locally). Fidelity '+d.fidelity+'%.';
+  $('videoMsg').textContent='Extracted '+((d.video&&d.video.frames)||[]).length+' frames from synthetic video.';
+  renderArtifacts('revive',d);playEvents(d.events,d.revival.rules,'Synthetic fixture pipeline complete.');
+  $('openRevivalBtn').classList.remove('hidden');await load();
+};
+async function uploadVideoIfAny(){
+  const file=$('videoUpload').files[0];
+  if(!file)return uploadedVideo;
+  const sig=file.name+':'+file.size+':'+file.lastModified;
+  if(uploadedVideo&&sig===uploadedVideoSig)return uploadedVideo;
+  if(file.size>50*1024*1024)throw new Error('Video is over 50 MB.');
+  $('videoMsg').textContent='Uploading video '+file.name+'…';
+  const res=await fetch('/api/upload-video?filename='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
+  const d=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(d.error||'Video upload failed');
+  uploadedVideo={stored_name:d.stored_name};uploadedVideoSig=sig;
+  $('videoMsg').textContent='Video stored. Duration '+(d.probe&&d.probe.duration)+'s. Frames extract during pipeline.';
+  return uploadedVideo;
+}
+$('runRevive').onclick=async()=>{
+  const runBtn=$('runRevive'); if(runBtn.disabled)return; runBtn.disabled=true;
+  try{await runReviveInner()}finally{runBtn.disabled=false}
+};
+async function runReviveInner(){
+  $('reviveMsg').textContent='Running real pipeline…'; $('openRevivalBtn').classList.add('hidden');
+  const allFiles=[...$('frameUpload').files];
+  const files=allFiles.filter(f=>f.size<=2000000&&/^image\/(png|jpeg|webp|gif)$/.test(f.type)).slice(0,6);
+  if(allFiles.length>files.length)$('uploadMsg').textContent='Some frames were skipped: max 6 images, 2 MB each, png/jpg/webp/gif only.';
+  let frames=[];
+  try{frames=await Promise.all(files.map(fileToFrame))}catch(e){$('uploadMsg').textContent='Could not read a frame file.'}
+  if(files.length&&allFiles.length===files.length)$('uploadMsg').textContent=files.length+' frame(s) attached.';
+  let video=null;
+  try{video=await uploadVideoIfAny()}catch(e){$('videoMsg').textContent=e.message;return}
+  const body={url:$('ytUrl').value.trim(),title:$('reviveTitle').value.trim(),
+    description:$('desc').value.trim(),transcript:$('transcript').value.trim(),frames,video,async:true};
+  let res,started;
+  try{res=await fetch('/api/revive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});started=await res.json()}
+  catch(e){$('reviveMsg').textContent='Network error starting pipeline: '+(e.message||e);return}
+  if(!res.ok){$('reviveMsg').textContent=started.error||'Failed';return}
+  try{
+    const job=await window.RevivePipeline.pollJob(started.poll,{intervalMs:350,timeoutMs:300000,onUpdate:j=>{
+      if(j.events&&j.events.length){renderPipeline(j.events)}
+    }});
+    const d=job.result;
+    lastRevivalId=d.revival.id;
+    $('reviveMsg').textContent=`Mode: ${d.mode} · template: ${d.revival.template} · fidelity: ${d.fidelity}% · saved revival ${d.revival.id}. ${d.note}`;
+    renderArtifacts('revive',d);
+    playEvents(d.events,d.revival.rules,'Pipeline complete. Revival saved to SQLite.');
+    $('openRevivalBtn').classList.remove('hidden');
+    await load();
+  }catch(e){
+    $('reviveMsg').textContent='Pipeline error: '+(e.message||e);
+  }
+};
+$('openRevivalBtn').onclick=()=>{if(lastRevivalId)openRevival(lastRevivalId)};
+$('replayBtn').onclick=async()=>{
+  showView('revive');
+  const d=await (await fetch('/api/demo-events?game='+encodeURIComponent(current&&current.is_demo!==false?current.id:''))).json();
+  playEvents(d.events,current?current.rules:[],'Demo replay complete (cached, labeled demo).');
+};
+/* Rooms: polling, not websockets */
+function renderRoom(){
+  const tb=$('transportBadge');if(tb)tb.textContent='transport: '+(roomSocket&&roomSocket.readyState===1?'websocket':room?'polling fallback':'idle');
+  if(!room){$('roomLog').textContent='No room yet.';return}
+  if(gameHandle&&gameHandle.applyRemotePlayers)gameHandle.applyRemotePlayers(room.players.filter(p=>!p.is_bot&&p.player_id!==roomPlayerId));
+  if(document.activeElement!==$('roomCode'))$('roomCode').value=room.code;
+  $('startRoomBtn').classList.toggle('hidden',room.status!=='lobby');
+  $('roomLog').textContent=`Room ${room.code} · ${room.status} · shared score ${room.shared_score}\n`+
+    room.players.map(p=>`${p.is_bot?'[bot] ':(p.player_id===roomPlayerId?'[you] ':'[player] ')}${p.name} · score ${p.score} · (${Math.round(p.x)}, ${Math.round(p.y)})`).join('\n')+
+    '\nTransport: '+(roomSocket&&roomSocket.readyState===1?'websocket realtime':'polling fallback 1.5s')+'. Bots fill to 4.';
+}
+function stopRoomPoll(){if(roomTimer){clearInterval(roomTimer);roomTimer=null}}
+function startRoomPoll(){
+  stopRoomPoll();
+  roomTimer=setInterval(async()=>{
+    if(!room)return;
+    const res=await fetch('/api/rooms/'+encodeURIComponent(room.code));
+    if(res.ok){room=(await res.json()).room;renderRoom()}else{stopRoomPoll();$('roomLog').textContent='Room no longer exists. Polling stopped.'}
+  },1500);
+}
+
+function closeRoomSocket(){const sock=roomSocket;roomSocket=null;if(sock){sock.onclose=null;sock.onerror=null;try{sock.close()}catch(e){}}}
+function connectRoomSocket(){
+  closeRoomSocket();
+  if(!room||!roomPlayerId||!('WebSocket' in window)){startRoomPoll();return}
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  const url=proto+'//'+location.host+'/ws/rooms/'+encodeURIComponent(room.code)+'?player_id='+encodeURIComponent(roomPlayerId);
+  let sock;
+  try{sock=new WebSocket(url,['revive-v1','secret.'+(roomPlayerSecret||'')])}catch(e){roomSocket=null;startRoomPoll();return}
+  roomSocket=sock;
+  sock.onopen=()=>{if(roomSocket!==sock)return;stopRoomPoll();renderRoom()};
+  sock.onmessage=(ev)=>{if(roomSocket!==sock)return;try{const d=JSON.parse(ev.data);if(d.room){room=d.room;renderRoom()}}catch(e){}};
+  sock.onerror=()=>{try{sock.close()}catch(e){}};
+  sock.onclose=()=>{if(roomSocket!==sock)return;roomSocket=null;
+    if(room&&!$('view-game').classList.contains('hidden')){renderRoom();startRoomPoll()}};
+}
+async function pushRoomState(score,playerPos){
+  if(!room||!roomPlayerId)return;
+  const st=gameHandle&&gameHandle.getState?gameHandle.getState():{};
+  const pos=playerPos||st.player||{};
+  if(roomSocket&&roomSocket.readyState===1){
+    roomSocket.send(JSON.stringify({type:'update',x:pos.x||0,y:pos.y||0,score:score||st.score||0}));return;
+  }
+  const res=await fetch('/api/rooms/'+encodeURIComponent(room.code)+'/update',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({player_id:roomPlayerId,player_secret:roomPlayerSecret,x:pos.x||0,y:pos.y||0,score:score||st.score||0})});
+  if(res.ok){room=(await res.json()).room;renderRoom()}
+}
+$('createRoomBtn').onclick=async()=>{
+  const res=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({revival_id:current?current.id:'',host_name:$('playerName').value.trim()||'Host'})});
+  const d=await res.json();
+  if(!res.ok||!d.room){$('roomLog').textContent=d.error||'Room creation failed.';return}
+  room=d.room;
+  roomPlayerId=room.player_id||null; roomPlayerSecret=room.player_secret||null;
+  renderRoom(); connectRoomSocket();
+};
+$('joinRoomBtn').onclick=async()=>{
+  const code=$('roomCode').value.trim().toUpperCase(); if(!code)return;
+  const res=await fetch('/api/rooms/'+encodeURIComponent(code)+'/join',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:$('playerName').value.trim()||'Player'})});
+  const d=await res.json();
+  if(!res.ok){$('roomLog').textContent=d.error||'Join failed.';return}
+  room=d.room; roomPlayerId=room.player_id||null; roomPlayerSecret=room.player_secret||null; renderRoom(); connectRoomSocket();
+};
+$('startRoomBtn').onclick=async()=>{
+  if(!room)return;
+  if(roomSocket&&roomSocket.readyState===1){roomSocket.send(JSON.stringify({type:'start'}));mountGame();gameHandle.start();$('game').focus();return}
+  const res=await fetch('/api/rooms/'+encodeURIComponent(room.code)+'/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:roomPlayerId,player_secret:roomPlayerSecret})});
+  if(res.ok){room=(await res.json()).room;renderRoom();mountGame();gameHandle.start();$('game').focus()}
+};
+document.querySelectorAll('[data-quad]').forEach(q=>{q.setAttribute('aria-pressed',q.classList.contains('active'));q.addEventListener('click',()=>{document.querySelectorAll('[data-quad]').forEach(x=>{x.classList.toggle('active',x===q);x.setAttribute('aria-pressed',x===q)})});
+q.addEventListener('mouseenter',()=>{document.querySelectorAll('[data-quad]').forEach(x=>x.classList.toggle('active',x===q))})});
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+}else{document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'))}
+document.addEventListener('click',e=>{
+  const card=e.target.closest('[data-open-id]');
+  if(card){card.dataset.openKind==='revival'?openRevival(card.dataset.openId):openGame(card.dataset.openId);return}
+  const jump=e.target.closest('.rule-jump');
+  if(jump)jumpMarker(Number(jump.dataset.seconds)||0,jump.dataset.ts||'');
+  const frame=e.target.closest('.frame-thumb');
+  if(frame){jumpMarker(Number(frame.dataset.seconds)||0,frame.dataset.ts||'');
+    const msg=$('videoMsg');if(msg&&!$('view-revive').classList.contains('hidden'))msg.textContent='Frame at '+(frame.dataset.ts||'')+' selected. Timestamp receipt cited in spec rules.';
+    document.querySelectorAll('.frame-thumb').forEach(el=>el.classList.toggle('selected',el===frame));}
+});
+load().catch(e=>{toast('Failed to load: '+(e.message||e),'error')});
+</script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  async function jpost(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Request failed '+r.status));return d}
+  const msg=t=>{const el=$('authMsg'); if(el)el.textContent=t; toast(t)};
+  $('forgotBtn').onclick=async()=>{try{const d=await jpost('/api/auth/forgot',{email:$('authEmail').value.trim()});msg(d.dev_outbox?'Reset created in the local dev outbox (data/outbox). Paste the token below.':'If that account exists, a reset message was created.')}catch(e){msg(e.message)}};
+  $('resetBtn').onclick=async()=>{try{await jpost('/api/auth/reset',{token:$('resetToken').value.trim(),password:$('resetPassword').value});msg('Password reset. Log in with the new password.')}catch(e){msg(e.message)}};
+  $('verifyBtn2').onclick=async()=>{try{await jpost('/api/auth/verify-email',{token:$('resetToken').value.trim()});msg('Email verified.'); if(window.loadAuth)await loadAuth()}catch(e){msg('That verify token is invalid or expired.')}};
+  $('resendVerifyBtn') && ($('resendVerifyBtn').onclick=async()=>{try{const d=await jpost('/api/auth/resend-verify',{});msg(d.dev_outbox?'Verification created in the local dev outbox (data/outbox).':'Verification message created.')}catch(e){msg(e.message)}});
+  $('sessionsBtn').onclick=async()=>{try{const r=await fetch('/api/auth/sessions');const d=await r.json();if(!r.ok)throw new Error(d.error||'failed');$('sessionsList').textContent=d.sessions.length?d.sessions.map(s2=>(s2.current?'Current session':'Session')+' · started '+s2.created_at+' · expires '+s2.expires_at).join(' | '):'No sessions.'}catch(e){msg(e.message)}};
+  $('revokeOthersBtn').onclick=async()=>{try{const r=await fetch('/api/auth/sessions/others',{method:'DELETE'});const d=await r.json();msg('Revoked '+(d.revoked||0)+' other session(s).')}catch(e){msg(e.message)}};
+  const imp=$('importFile');
+  imp && imp.addEventListener('change',async()=>{const f=imp.files[0]; if(!f)return; try{const payload=JSON.parse(await f.text()); const d=await jpost('/api/revivals/import',payload); $('importMsg').textContent='Imported as revival '+d.revival.id+'. Reloading saved list.'; toast('Revival imported'); if(window.load)await load()}catch(e){$('importMsg').textContent='Import failed: '+e.message; toast('Import failed: '+e.message,'error')} imp.value=''});
+  let queueEntry=null, queuePoll=null, queueToken=null;
+  async function pollQueue(){ if(!queueEntry)return; try{const r=await fetch('/api/queue/'+queueEntry,{headers:{'X-Queue-Token':queueToken||''}}); const d=await r.json(); const e=d.entry; if(!e)return;
+    if(e.status==='matched'){ $('queueLog').textContent='Matched. Room code: '+e.room_code+'. Join it with the room code above to claim your seat.'; const rc=$('roomCode'); if(rc)rc.value=e.room_code; clearInterval(queuePoll); queuePoll=null; $('queueCancelBtn').classList.add('hidden'); toast('Match found: room '+e.room_code); }
+    else if(e.status==='cancelled'){ $('queueLog').textContent='Queue cancelled.'; clearInterval(queuePoll); queuePoll=null; }
+    else $('queueLog').textContent='Waiting in queue. Position: '+(e.position||1)+'.'; }catch(err){} }
+  $('queueJoinBtn').onclick=async()=>{try{const d=await jpost('/api/queue/join',{name:($('playerName').value.trim()||'Player'),template:$('queueTemplate').value,mode:$('queueMode').value});
+    if(d.match){ $('queueLog').textContent='Matched instantly. Room code: '+d.match.room_code; const rc=$('roomCode'); if(rc)rc.value=d.match.room_code; toast('Match found: room '+d.match.room_code); return }
+    queueEntry=d.entry.entry_id||d.entry.id; queueToken=d.entry.entry_token||null; $('queueCancelBtn').classList.remove('hidden'); $('queueLog').textContent='Waiting in queue. Position: '+(d.entry.position||1)+'.'; clearInterval(queuePoll); queuePoll=setInterval(pollQueue,1500); pollQueue(); }catch(e){$('queueLog').textContent=e.message}};
+  $('queueCancelBtn').onclick=async()=>{ if(!queueEntry)return; try{await jpost('/api/queue/'+queueEntry+'/cancel',{token:queueToken||''}); $('queueLog').textContent='Queue cancelled.'; clearInterval(queuePoll); queuePoll=null; $('queueCancelBtn').classList.add('hidden')}catch(e){$('queueLog').textContent=e.message} };
+})();
+</script>
+</body></html>
