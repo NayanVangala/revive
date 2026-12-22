@@ -1,0 +1,25 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Runtime data: database, uploads, extracted frames, backups, dev outbox
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Node artifacts
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+*.swp

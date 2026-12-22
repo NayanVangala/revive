@@ -1,0 +1,24 @@
+# Deployment descriptor only. Nothing is deployed by this file alone.
+# If you later put this in a repo and deploy on Render: the Docker image
+# includes ffmpeg for uploaded-video frame extraction. Set
+# ANTHROPIC_API_KEY in the dashboard (sync: false), attach a persistent
+# disk for data/ (database, uploads, extracted frames), and ensure the
+# proxy forwards websocket upgrades for /ws/rooms/<code>.
+services:
+  - type: web
+    name: revive
+    runtime: docker
+    plan: free
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: REVIVE_DATA_DIR
+        value: /app/data
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_VISION_MODEL
+        value: claude-haiku-5-5
+      - key: REVIVE_LLM_PROVIDER
+        value: anthropic
+      - key: REVIVE_DEV_OUTBOX
+        value: "0"
